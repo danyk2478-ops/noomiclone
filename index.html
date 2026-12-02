@@ -21,7 +21,7 @@
   .overlay{position:fixed;inset:0;pointer-events:none;z-index:10}
   .pad{
     pointer-events:auto;border:1px solid var(--edge);background:var(--glass);
-    color:rgba(28,38,50,.88);font:600 clamp(14px,1.55vmin,19px)/1 inherit;letter-spacing:.01em;
+    color:rgba(28,38,50,.88);font-weight:600;font-size:clamp(14px,1.55vmin,19px);line-height:1;letter-spacing:.01em;
     border-radius:10px;display:grid;place-items:center;backdrop-filter:blur(3px);
     -webkit-backdrop-filter:blur(3px);transition:background .09s linear,transform .09s ease;
     text-transform:lowercase;box-shadow:0 2px 10px rgba(30,60,90,.08);
@@ -32,30 +32,27 @@
   #hud{opacity:0;transition:opacity .35s ease}
   #hud.show{opacity:1}
 
-  #counter{position:absolute;left:50%;top:8px;transform:translateX(-50%);
-    padding:min(1.3vh,11px) min(2.4vw,30px) min(1.5vh,13px);
-    background:rgba(255,255,255,.72);border-radius:9px;
-    font:700 clamp(18px,3.2vmin,42px)/1 inherit;color:#1b2430;white-space:nowrap;
-    letter-spacing:.01em;box-shadow:0 3px 14px rgba(30,60,90,.12)}
+  #counter{position:absolute;left:50%;top:1.4vh;transform:translateX(-50%);
+    font-weight:600;font-size:clamp(17px,3.2vmin,34px);line-height:1;color:#101b26;white-space:nowrap;
+    letter-spacing:.005em;text-shadow:0 1px 0 rgba(255,255,255,.28)}
 
-  .edge{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;gap:2px;
-    pointer-events:none;z-index:2}
-  .edge.left{left:0;width:21.5vw;min-width:126px}
-  .edge.right{right:0;width:21.5vw;min-width:126px}
-  .zone{pointer-events:auto;flex:1;border:0;
-    border-top:1px solid rgba(255,255,255,.42);
-    background:rgba(205,233,249,.32);color:#1c2836;
-    font:600 clamp(16px,2.9vmin,36px)/1.18 inherit;letter-spacing:.01em;
-    display:flex;align-items:center;padding:0 9%;text-align:left;
-    transition:background .09s linear;backdrop-filter:blur(2px);
-    -webkit-backdrop-filter:blur(2px);text-shadow:0 1px 0 rgba(255,255,255,.35);
+  .edge{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;
+    justify-content:space-between;pointer-events:none;z-index:2;padding:2.2vh 1.3vw}
+  .edge.left{left:0;width:21vw;min-width:142px}
+  .edge.right{right:0;width:19.5vw;min-width:132px}
+  .ghost{display:none !important}
+  .zone{pointer-events:auto;width:100%;border:1px solid rgba(255,255,255,.52);border-radius:3px;
+    background:rgba(198,228,247,.45);color:#1c2836;
+    font-weight:500;font-size:clamp(16px,3.35vmin,36px);line-height:1.15;letter-spacing:.005em;
+    display:flex;align-items:center;justify-content:center;padding:0 6%;text-align:center;
+    transition:background .09s linear;backdrop-filter:blur(2.5px);
+    -webkit-backdrop-filter:blur(2.5px);text-shadow:0 1px 0 rgba(255,255,255,.20);
     font-family:inherit;cursor:pointer}
-  .zone:first-child{border-top:0}
-  .zone:active,.zone.on{background:rgba(255,255,255,.52)}
-  .edge.right .zone{justify-content:center;text-align:center;padding:0 4%}
-  #letgo{flex:1.30}
-  #sticky{flex:1.18}
-  #resetZone{flex:.70}
+  .zone:active,.zone.on{background:rgba(255,255,255,.62)}
+  #letgo{height:62%}
+  #resetZone{height:16%}
+  #arch{height:46%}
+  #tuck{height:43%}
 
   #pauseBtn{position:absolute;left:25.5vw;bottom:3.2vh;width:8.4vmin;height:8.4vmin;
     min-width:46px;min-height:46px;border:0;border-radius:13px;background:#ef7b68;
@@ -66,11 +63,11 @@
   #pauseBtn i{display:block;width:54%;height:9%;border-radius:99px;background:#fff}
 
   #slowTag{position:absolute;left:50%;bottom:32%;transform:translateX(-50%);
-    font:700 clamp(12px,1.6vmin,18px)/1 inherit;letter-spacing:.30em;text-transform:uppercase;
+    font-weight:700;font-size:clamp(12px,1.6vmin,18px);line-height:1;letter-spacing:.30em;text-transform:uppercase;
     color:rgba(255,255,255,.75);text-shadow:0 2px 10px rgba(0,0,0,.25);opacity:0;transition:opacity .15s}
-  #hint{position:absolute;left:50%;bottom:1.4vmin;transform:translateX(-50%);
-    font:500 clamp(10px,1.2vmin,13px)/1.4 inherit;color:rgba(24,34,46,.52);white-space:nowrap;
-    text-shadow:0 1px 0 rgba(255,255,255,.25);transition:opacity .5s;z-index:1}
+  #hint{position:absolute;left:50%;bottom:1.2vh;transform:translateX(-50%);
+    font-weight:500;font-size:clamp(10px,1.2vmin,13px);line-height:1.4;color:rgba(255,255,255,.92);
+    white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.5);transition:opacity .5s;z-index:1}
   #hint b{font-weight:700}
   #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .16s ease}
 
@@ -82,10 +79,10 @@
     transition:opacity .35s ease;}
   #menu.hidden{opacity:0;pointer-events:none}
   #menu .top{padding:5vh 6vw 0}
-  #menu h1{margin:0;font:800 clamp(30px,5.4vmin,64px)/0.95 inherit;letter-spacing:-0.02em;color:#1b2a38}
-  #menu h1 span{display:block;font:600 clamp(10px,1.5vmin,15px)/1.6 inherit;letter-spacing:.36em;
+  #menu h1{margin:0;font-weight:800;font-size:clamp(28px,5.2vmin,58px);line-height:.98;letter-spacing:-0.02em;color:#1b2a38}
+  #menu h1 span{display:block;font-weight:600;font-size:clamp(10px,1.5vmin,15px);line-height:1.6;letter-spacing:.24em;
     text-transform:uppercase;color:rgba(25,40,55,.55);margin-top:2.2vmin}
-  #menu .sub{max-width:56ch;margin:2.6vmin 0 0;font:400 clamp(12px,1.6vmin,17px)/1.55 inherit;color:rgba(25,40,55,.72)}
+  #menu .sub{max-width:56ch;margin:2.2vmin 0 0;font-weight:400;font-size:clamp(12px,1.6vmin,17px);line-height:1.55;color:rgba(25,40,55,.75)}
   #grid{flex:1;overflow-y:auto;padding:3.2vmin 6vw 6vh;display:grid;gap:2vmin;
     grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-content:start;
     scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.6) transparent}
@@ -98,23 +95,23 @@
   .card canvas{display:block;width:100%;height:112px;border-radius:13px 13px 0 0;
     background:linear-gradient(180deg,#bfe6f8,#e8f6fb)}
   .card .cap{display:flex;justify-content:space-between;align-items:baseline;padding:9px 12px 11px}
-  .card .cap b{font:700 13px/1 inherit;letter-spacing:.02em}
-  .card .cap i{font:500 10px/1 inherit;font-style:normal;color:rgba(30,45,60,.5);letter-spacing:.08em;text-transform:uppercase}
+  .card .cap b{font-weight:700;font-size:13px;line-height:1;letter-spacing:.02em}
+  .card .cap i{font-weight:500;font-size:10px;line-height:1;font-style:normal;color:rgba(30,45,60,.5);letter-spacing:.08em;text-transform:uppercase}
   #menu .foot{padding:0 6vw 3vh;display:flex;gap:2vmin;align-items:center;flex-wrap:wrap}
   .btn{pointer-events:auto;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.5);
-    color:#1d2b39;border-radius:12px;padding:12px 20px;font:700 14px/1 inherit;cursor:pointer;
+    color:#1d2b39;border-radius:12px;padding:12px 20px;font-weight:700;font-size:14px;line-height:1;cursor:pointer;
     letter-spacing:.03em;box-shadow:0 4px 18px rgba(40,70,100,.14);transition:background .12s}
   .btn:hover{background:rgba(255,255,255,.75)}
-  #menu .meta{margin-left:auto;font:500 11px/1.5 inherit;color:rgba(30,45,60,.55);text-align:right}
+  #menu .meta{margin-left:auto;font-weight:500;font-size:11px;line-height:1.5;color:rgba(30,45,60,.55);text-align:right}
   #pause{position:fixed;inset:0;z-index:15;display:none;place-items:center;
     background:rgba(16,28,40,.32);backdrop-filter:blur(6px)}
   #pause.show{display:grid}
   #pause .panel{background:rgba(255,255,255,.86);border-radius:18px;padding:30px 34px;min-width:300px;
     box-shadow:0 20px 60px rgba(10,25,40,.35);text-align:center;max-height:92vh;overflow:auto}
-  #pause h2{margin:0 0 8px;font:800 20px/1 inherit;letter-spacing:.06em;text-transform:uppercase}
-  #pause #pauseMap{font:700 13px/1.4 inherit;color:rgba(25,38,52,.72);margin:0 0 4px}
-  #pause #pauseStats{font:500 12px/1.6 inherit;color:rgba(25,38,52,.55);margin:0 0 16px}
-  #pause .setting{display:flex;align-items:center;gap:10px;margin:9px 0;font:600 12px/1 inherit;color:#26303a}
+  #pause h2{margin:0 0 8px;font-weight:800;font-size:20px;line-height:1;letter-spacing:.06em;text-transform:uppercase}
+  #pause #pauseMap{font-weight:700;font-size:13px;line-height:1.4;color:rgba(25,38,52,.72);margin:0 0 4px}
+  #pause #pauseStats{font-weight:500;font-size:12px;line-height:1.6;color:rgba(25,38,52,.55);margin:0 0 16px}
+  #pause .setting{display:flex;align-items:center;gap:10px;margin:9px 0;font-weight:600;font-size:12px;line-height:1;color:#26303a}
   #pause .setting label{width:84px;text-align:left}
   #pause .setting input{flex:1;accent-color:#ef7b68;min-width:120px}
   #pause .setting b{width:44px;text-align:right}
@@ -138,15 +135,15 @@
     <div id="counter"><b id="countNum">0</b> <span id="countWord">перехватов</span></div>
 
     <div class="edge left">
-      <button id="letgo" class="zone">Отпустить</button>
-      <button id="sticky" class="zone">Прилипание</button>
-      <button id="resetZone" class="zone">Сброс</button>
+      <button id="letgo" class="zone">отпустить</button>
+      <button id="resetZone" class="zone">сброс</button>
+      <button id="sticky" class="ghost" aria-hidden="true">прилипание</button>
     </div>
 
     <div class="edge right">
-      <button id="arch" class="zone">Прогиб</button>
-      <button id="tuck" class="zone">Группировка</button>
-      <button id="pike" class="zone">Прямое тело</button>
+      <button id="arch" class="zone">прогиб</button>
+      <button id="tuck" class="zone">группировка</button>
+      <button id="pike" class="ghost" aria-hidden="true">прямое тело</button>
     </div>
 
     <button id="pauseBtn" aria-label="pause"><i></i><i></i><i></i></button>
@@ -330,25 +327,21 @@ function pickSpawn() {
   const bars = mapData.b;
   if (bars.length) {
     // choose a bar with room underneath, prefer one at comfortable height
-    let best = null, bestScore = -1e9;
+    let best = null, bestScore = -1e9, bestClear = -1;
     for (const b of bars) {
       const [x1, y1, x2, y2] = b;
       const x = (x1 + x2) / 2, y = (y1 + y2) / 2;
-      let clear = 99;
-      for (const k of boxDefs) {
-        if (k.hx < 0.2 || k.a !== 0) continue;
-        if (x > k.x - k.hx - 0.5 && x < k.x + k.hx + 0.5 && k.top < y) {
-          clear = Math.min(clear, y - k.top);
-        }
-      }
+      const clear = barClearance(x, y);
       let score = Math.min(clear, 4.5) * 10 - Math.abs(x - (mapData.s[0] ? mapData.s[0][0] : 0)) * 0.15;
-      if (clear < 3.0) score -= 60;
-      if (score > bestScore) { bestScore = score; best = b; }
+      if (clear < 2.4) score -= 60;
+      if (score > bestScore) { bestScore = score; best = b; bestClear = clear; }
     }
-    const b = best || bars[0];
-    return { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, bar: b, hanging: true };
+    if (best && bestClear >= 2.4) {
+      const b = best;
+      return { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, bar: b, hanging: true };
+    }
   }
-  // no bars: stand on the tallest nearby platform
+  // no usable bars: stand on the tallest nearby platform
   const s = mapData.s[0];
   const x0 = s ? s[0] : 0;
   let top = -1e9, bx = x0;
@@ -360,6 +353,42 @@ function pickSpawn() {
   }
   if (top < -1e8) top = 0;
   return { x: bx, y: top + 2.66, bar: null, hanging: false };
+}
+
+/* vertical room under a bar: distance to the nearest floor below it */
+function barClearance(x, y) {
+  let clear = y; // hanging over open space: treat world ground at y = 0
+  for (const k of boxDefs) {
+    if (k.hx < 0.2 || k.a !== 0) continue;
+    if (x > k.x - k.hx - 0.5 && x < k.x + k.hx + 0.5 && k.top < y) {
+      clear = Math.min(clear, y - k.top);
+    }
+  }
+  return clear;
+}
+
+let _playable = null;
+function playableKeys() {
+  if (_playable) return _playable;
+  _playable = [];
+  for (const key of Object.keys(window.NOOMI_MAPS)) {
+    const m = window.NOOMI_MAPS[key];
+    let ok = false;
+    for (const b of m.b) {
+      const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2;
+      let clear = y;
+      for (const k of m.k) {
+        if (Math.abs(k[5] || 0) - (k[6] || 0) > 0.45) continue;
+        if (k[2] < 0.2 || k[4] !== 0) continue;
+        if (x > k[0] - k[2] - 0.5 && x < k[0] + k[2] + 0.5 && k[1] + k[3] < y) {
+          clear = Math.min(clear, y - (k[1] + k[3]));
+        }
+      }
+      if (clear >= 2.4) { ok = true; break; }
+    }
+    if (ok) _playable.push(key);
+  }
+  return _playable;
 }
 
 /* ------------------------------------------------------------------ */
@@ -634,7 +663,7 @@ function closestOnSeg(px, py, x1, y1, x2, y2) {
 /* ------------------------------------------------------------------ */
 
 const POSE = {
-  rest:  { neck: 4,  shoulder: 6,  hip: 8,  knee: -18, ankle: 4 },
+  rest:  { neck: 6,  shoulder: 8,  hip: 20, knee: -40, ankle: 10 },
   arch:  { neck: 26, shoulder: 18, hip: -16, knee: -4, ankle: 0 },
   tuck:  { neck: 30, shoulder: 8,  hip: 118, knee: -140, ankle: -24 },
   pike:  { neck: 20, shoulder: -4, hip: 62,  knee: -2, ankle: 18 }
@@ -879,10 +908,10 @@ let skyMesh = null;
 let matCache = new Map();
 
 const CHAR = {
-  purple: 0x6a2fa4,
-  purpleFar: 0x57267f,
-  glove: 0xf8f5ed,
-  hat: 0x141318
+  purple: 0x4c473f,
+  purpleFar: 0x35302a,
+  glove: 0x3d3832,
+  hat: 0x181614
 };
 
 function initGL() {
@@ -967,7 +996,7 @@ function skyStops(key) {
   if (th === "city") {
     return [[0, "#4b9fd4"], [0.46, "#79c1e5"], [0.8, "#c3e3f2"], [1, "#e6f3f8"]];
   }
-  return [[0, "#3d9ad6"], [0.42, "#6cbce8"], [0.75, "#bde5f7"], [1, "#e6f6fb"]];
+  return [[0, "#1f97e1"], [0.46, "#3fa9e6"], [0.78, "#8ed2ef"], [1, "#bfe7f7"]];
 }
 
 function skyGradient(key) {
@@ -992,13 +1021,14 @@ function horizonColor(key) {
 
 function cloudTexture() {
   const c = document.createElement("canvas");
-  c.width = 256; c.height = 128;
+  c.width = 512; c.height = 256;
   const g = c.getContext("2d");
-  const blobs = [[70, 76, 40], [112, 60, 46], [160, 58, 42], [198, 76, 33], [92, 90, 33], [150, 88, 35]];
+  const blobs = [[140, 152, 80], [224, 120, 92], [320, 116, 84], [396, 152, 66], [184, 180, 66], [300, 176, 70]];
   for (const [x, y, r] of blobs) {
-    const gr = g.createRadialGradient(x, y, r * 0.12, x, y, r);
-    gr.addColorStop(0, "rgba(255,255,255,.98)");
-    gr.addColorStop(0.62, "rgba(255,255,255,.88)");
+    const gr = g.createRadialGradient(x, y, r * 0.30, x, y, r);
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(0.72, "rgba(255,255,255,.96)");
+    gr.addColorStop(0.92, "rgba(255,255,255,.55)");
     gr.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = gr;
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
@@ -1010,12 +1040,12 @@ function cloudTexture() {
 
 function makeClouds() {
   const tex = cloudTexture();
-  for (let i = 0; i < 11; i++) {
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
+  for (let i = 0; i < 13; i++) {
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.95, depthWrite: false, fog: false });
     const s = new THREE.Sprite(mat);
-    const w = 7 + (i % 3) * 3.2;
-    s.scale.set(w, w * 0.38, 1);
-    s.position.set(-46 + i * 8.6, 6.2 + (i % 4) * 1.15, -26 - (i % 3) * 9);
+    const w = 4.2 + (i % 4) * 1.6;
+    s.scale.set(w, w * 0.34, 1);
+    s.position.set(-52 + i * 8.6, 6.2 + (i % 5) * 1.2, -32 - (i % 4) * 8);
     scene.add(s);
     clouds.push(s);
   }
@@ -1030,7 +1060,7 @@ function paletteHex(name) {
   if (n.includes("dirt") || n.includes("soil")) return 0x9a6a45;
   if (n.includes("water")) return 0x4a9fd0;
   if (n.includes("glass") || n.includes("window")) return 0xa9d7e4;
-  if (n.includes("ground") || n.includes("street")) return 0xd9432c;
+  if (n.includes("ground") || n.includes("street")) return 0xef4a38;
   if (n.includes("wall")) return 0xd8cec0;
   if (/support|post|column|^leg\b|leg \(/.test(n)) return 0xd2c9b8;
   if (n.includes("crate") || n.includes("box")) return 0xc79f6c;
@@ -1061,7 +1091,7 @@ function matFor(hex, rough, metal) {
 
 function clampDepth(k) {
   const d = (k.hz || 0.35) * 2;
-  return Math.max(0.35, Math.min(5.2, d));
+  return Math.max(0.35, Math.min(2.2, d));
 }
 
 function addBox3D(x, y, hx, hy, angle, z, depth, color, rough) {
@@ -1089,13 +1119,13 @@ function addBar3D(b) {
   if (b.len < 0.3) {
     const geo = new THREE.CylinderGeometry(b.r, b.r, 1.9, 14, 1);
     mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.x = Math.PI / 2;
-    mesh.position.set(b.x1, b.y1, 0.15);
+    mesh.rotation.z = Math.PI / 2;
+    mesh.position.set(b.x1, b.y1, -0.28);
   } else {
     const geo = new THREE.CylinderGeometry(b.r, b.r, b.len, 14, 1);
     mesh = new THREE.Mesh(geo, mat);
     mesh.rotation.z = Math.atan2(-b.ux, b.uy);
-    mesh.position.set((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, 0);
+    mesh.position.set((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, -0.24);
   }
   mesh.castShadow = true;
   mapGroup.add(mesh);
@@ -1154,11 +1184,13 @@ function buildCharacter3D() {
   const matFar = new THREE.MeshStandardMaterial({ color: CHAR.purpleFar, roughness: 0.74, metalness: 0.04 });
   const matWhite = new THREE.MeshStandardMaterial({ color: CHAR.glove, roughness: 0.5, metalness: 0.02 });
   const matHat = new THREE.MeshStandardMaterial({ color: CHAR.hat, roughness: 0.55, metalness: 0.12 });
+  const matHead = new THREE.MeshStandardMaterial({ color: 0x585149, roughness: 0.62, metalness: 0.03 });
   const matBand = new THREE.MeshStandardMaterial({ color: 0x4a3a63, roughness: 0.7 });
   matNear.color.convertSRGBToLinear();
   matFar.color.convertSRGBToLinear();
   matWhite.color.convertSRGBToLinear();
   matHat.color.convertSRGBToLinear();
+  matHead.color.convertSRGBToLinear();
   matBand.color.convertSRGBToLinear();
 
   for (const id of Object.keys(DEFS)) {
@@ -1169,16 +1201,18 @@ function buildCharacter3D() {
 
     let geo;
     if (d.circle) {
-      geo = new THREE.SphereGeometry(d.hx, 20, 14);
+      geo = new THREE.SphereGeometry(d.hx * 1.15, 20, 14);
     } else if (id.startsWith("foot")) {
-      geo = new THREE.BoxGeometry(d.hx * 2, d.hy * 2, 0.13);
+      geo = new THREE.BoxGeometry(d.hx * 2.4, d.hy * 3.3, 0.17);
     } else {
-      const r = d.hx;
+      let r = d.hx;
+      if (id === "torso") r *= 2.1;
+      else r *= 1.6;
       const cylLen = Math.max(0.02, d.hy * 2 - 2 * r);
       geo = new THREE.CapsuleGeometry(r, cylLen, 5, 12);
     }
 
-    const mat = id.startsWith("foot") ? matWhite : (far ? matFar : matNear);
+    const mat = id === "head" ? matHead : id.startsWith("foot") ? matWhite : (far ? matFar : matNear);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -1188,33 +1222,10 @@ function buildCharacter3D() {
     ragGroup.add(mesh);
     ragMeshes[id] = mesh;
 
-    if (id === "armL" || id === "armR") {
-      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.078, 14, 10), matWhite);
-      glove.position.set(0, 0.40, 0);
-      glove.castShadow = true;
-      mesh.add(glove);
-    }
-
     if (id === "footL" || id === "footR") {
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(d.hx * 1.86, 0.016, 0.12), matHat);
-      sole.position.set(0, -d.hy * 0.78, 0);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(d.hx * 1.86, 0.016, 0.14), matHat);
+      sole.position.set(0, -d.hy * 1.2, 0);
       mesh.add(sole);
-    }
-
-    if (id === "head") {
-      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.022, 22), matHat);
-      brim.position.set(0, d.hx * 0.72, 0);
-      brim.castShadow = true;
-      mesh.add(brim);
-
-      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.138, 0.30, 18), matHat);
-      crown.position.set(0, d.hx * 0.72 + 0.16, 0);
-      crown.castShadow = true;
-      mesh.add(crown);
-
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.140, 0.140, 0.045, 18), matBand);
-      band.position.set(0, d.hx * 0.72 + 0.035, 0);
-      mesh.add(band);
     }
   }
 
@@ -1263,10 +1274,11 @@ function updateCamera3D() {
     camera.zoom += (cam.zoom - camera.zoom) * 0.2;
     camera.updateProjectionMatrix();
   }
-  camera.position.set(cam.x + 2.35, cam.y + 3.05, 13.8);
-  camera.lookAt(cam.x - 0.05, cam.y - 0.02, 0);
+  const dist = 7.8;
+  camera.position.set(cam.x + 1.0, cam.y + 0.92, dist);
+  camera.lookAt(cam.x - 0.02, cam.y + 0.04, 0);
   if (sun) {
-    sun.position.set(cam.x - 4, cam.y + 18, 6);
+    sun.position.set(cam.x - 3.2, cam.y + 20, 5);
     sunTarget.position.set(cam.x, cam.y - 2, 0);
   }
 }
@@ -1493,13 +1505,19 @@ function drawPreview(cv, key) {
     c.fillRect(-hx * s, -hy * s, hx * 2 * s, hy * 2 * s);
     c.restore();
   }
-  c.strokeStyle = "rgba(240,235,222,.95)";
+  c.strokeStyle = "rgba(150,134,112,.9)";
   c.lineWidth = 2.2;
   c.lineCap = "round";
   for (const b of m.b) {
+    const len = Math.hypot(b[2] - b[0], b[3] - b[1]);
     c.beginPath();
-    c.moveTo(PX(b[0]), PY(b[1]));
-    c.lineTo(PX(b[2]), PY(b[3]));
+    if (len < 0.3) {
+      c.moveTo(PX(b[0] - 0.95), PY(b[1]));
+      c.lineTo(PX(b[0] + 0.95), PY(b[1]));
+    } else {
+      c.moveTo(PX(b[0]), PY(b[1]));
+      c.lineTo(PX(b[2]), PY(b[3]));
+    }
     c.stroke();
   }
 }
@@ -1507,7 +1525,7 @@ function drawPreview(cv, key) {
 function buildMenu() {
   const grid = $("grid");
   grid.innerHTML = "";
-  const keys = Object.keys(window.NOOMI_MAPS).filter((k) => window.NOOMI_MAPS[k].b.length > 0);
+  const keys = playableKeys();
   const meta = $("menuMeta");
   if (meta) meta.innerHTML = "физика рэгдолла · planck.js<br>" + keys.length + " карт · счётчик перехватов · slow-mo";
   for (const key of keys) {
@@ -1591,8 +1609,9 @@ function setSlowSetting(v) {
   $("slowBtn").textContent = "замедление: " + (v ? "вкл" : "выкл");
 }
 $("quickPlay").addEventListener("click", () => {
-  const keys = Object.keys(window.NOOMI_MAPS).filter((k) => window.NOOMI_MAPS[k].b.length);
-  startGame(keys[(Math.random() * keys.length) | 0]);
+  const keys = playableKeys();
+  const first = window.NOOMI_MAPS.level2 && keys.indexOf("level2") >= 0 ? "level2" : keys[0];
+  startGame(first || Object.keys(window.NOOMI_MAPS)[0]);
 });
 
 let soundOn = true;
