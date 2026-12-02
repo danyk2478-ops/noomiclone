@@ -158,15 +158,15 @@
 
 <div id="menu">
   <div class="top">
-    <h1>NoomiClone<span>html5 · full remake</span></h1>
-    <p class="sub">Swing from bar to bar, pump with your body, let go and catch the next one.
-      All 23 maps below were rebuilt from the scene data of the mobile build.</p>
+    <h1>NoomiClone<span>html5 · полный ремейк</span></h1>
+    <p class="sub">Качайся на турниках, раскачивайся телом, отпускай и лови следующий.
+      Все играбельные карты собраны из сцен мобильной версии — с той же физикой рэгдолла.</p>
   </div>
   <div id="grid"></div>
   <div class="foot">
-    <button class="btn" id="quickPlay">quick play</button>
-    <button class="btn" id="menuMute">sound: on</button>
-    <div class="meta" id="menuMeta">ragdoll physics · planck.js<br>18 maps · regrab counter · slow-mo</div>
+    <button class="btn" id="quickPlay">играть</button>
+    <button class="btn" id="menuMute">звук: вкл</button>
+    <div class="meta" id="menuMeta">физика рэгдолла · planck.js<br>17 карт · счётчик перехватов · slow-mo</div>
   </div>
 </div>
 
@@ -1509,7 +1509,7 @@ function buildMenu() {
   grid.innerHTML = "";
   const keys = Object.keys(window.NOOMI_MAPS).filter((k) => window.NOOMI_MAPS[k].b.length > 0);
   const meta = $("menuMeta");
-  if (meta) meta.innerHTML = "ragdoll physics · planck.js<br>" + keys.length + " карт · счётчик перехватов · slow-mo";
+  if (meta) meta.innerHTML = "физика рэгдолла · planck.js<br>" + keys.length + " карт · счётчик перехватов · slow-mo";
   for (const key of keys) {
     const m = window.NOOMI_MAPS[key];
     const card = document.createElement("div");
@@ -1599,7 +1599,7 @@ let soundOn = true;
 function setMute(v) {
   muted = !v;
   soundOn = v;
-  $("menuMute").textContent = "sound: " + (v ? "on" : "off");
+  $("menuMute").textContent = "звук: " + (v ? "вкл" : "выкл");
 }
 $("menuMute").addEventListener("click", () => setMute(!soundOn));
 
