@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NoomiClone — full HTML5 remake</title>
+<style>
+  :root{
+    --ink:#26303a;
+    --glass:rgba(255,255,255,.20);
+    --glass-hi:rgba(255,255,255,.42);
+    --edge:rgba(255,255,255,.50);
+    --shadow:0 6px 22px rgba(30,50,70,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;overflow:hidden;background:#8fd0f2;color:var(--ink);
+    font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    user-select:none;-webkit-user-select:none;touch-action:none}
+  canvas#c{display:block;width:100vw;height:100vh}
+
+  .overlay{position:fixed;inset:0;pointer-events:none;z-index:10}
+  .pad{
+    pointer-events:auto;border:1px solid var(--edge);background:var(--glass);
+    color:rgba(28,38,50,.88);font:600 clamp(14px,1.55vmin,19px)/1 inherit;letter-spacing:.01em;
+    border-radius:10px;display:grid;place-items:center;backdrop-filter:blur(3px);
+    -webkit-backdrop-filter:blur(3px);transition:background .09s linear,transform .09s ease;
+    text-transform:lowercase;box-shadow:0 2px 10px rgba(30,60,90,.08);
+  }
+  .pad:active,.pad.on{background:var(--glass-hi);transform:scale(.985)}
+
+  /* ---------- HUD ---------- */
+  #hud{opacity:0;transition:opacity .35s ease}
+  #hud.show{opacity:1}
+
+  #counter{position:absolute;left:50%;top:8px;transform:translateX(-50%);
+    padding:min(1.3vh,11px) min(2.4vw,30px) min(1.5vh,13px);
+    background:rgba(255,255,255,.72);border-radius:9px;
+    font:700 clamp(18px,3.2vmin,42px)/1 inherit;color:#1b2430;white-space:nowrap;
+    letter-spacing:.01em;box-shadow:0 3px 14px rgba(30,60,90,.12)}
+
+  .edge{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;gap:2px;
+    pointer-events:none;z-index:2}
+  .edge.left{left:0;width:21.5vw;min-width:126px}
+  .edge.right{right:0;width:21.5vw;min-width:126px}
+  .zone{pointer-events:auto;flex:1;border:0;
+    border-top:1px solid rgba(255,255,255,.42);
+    background:rgba(205,233,249,.32);color:#1c2836;
+    font:600 clamp(16px,2.9vmin,36px)/1.18 inherit;letter-spacing:.01em;
+    display:flex;align-items:center;padding:0 9%;text-align:left;
+    transition:background .09s linear;backdrop-filter:blur(2px);
+    -webkit-backdrop-filter:blur(2px);text-shadow:0 1px 0 rgba(255,255,255,.35);
+    font-family:inherit;cursor:pointer}
+  .zone:first-child{border-top:0}
+  .zone:active,.zone.on{background:rgba(255,255,255,.52)}
+  .edge.right .zone{justify-content:center;text-align:center;padding:0 4%}
+  #letgo{flex:1.30}
+  #sticky{flex:1.18}
+  #resetZone{flex:.70}
+
+  #pauseBtn{position:absolute;left:25.5vw;bottom:3.2vh;width:8.4vmin;height:8.4vmin;
+    min-width:46px;min-height:46px;border:0;border-radius:13px;background:#ef7b68;
+    color:#fff;pointer-events:auto;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7%;
+    box-shadow:0 7px 18px rgba(120,45,32,.25);transition:background .1s}
+  #pauseBtn:active{background:#e26a57}
+  #pauseBtn i{display:block;width:54%;height:9%;border-radius:99px;background:#fff}
+
+  #slowTag{position:absolute;left:50%;bottom:32%;transform:translateX(-50%);
+    font:700 clamp(12px,1.6vmin,18px)/1 inherit;letter-spacing:.30em;text-transform:uppercase;
+    color:rgba(255,255,255,.75);text-shadow:0 2px 10px rgba(0,0,0,.25);opacity:0;transition:opacity .15s}
+  #hint{position:absolute;left:50%;bottom:1.4vmin;transform:translateX(-50%);
+    font:500 clamp(10px,1.2vmin,13px)/1.4 inherit;color:rgba(24,34,46,.52);white-space:nowrap;
+    text-shadow:0 1px 0 rgba(255,255,255,.25);transition:opacity .5s;z-index:1}
+  #hint b{font-weight:700}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .16s ease}
+
+  /* ---------- MENU ---------- */
+  #menu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;
+    background:
+      radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%),
+      linear-gradient(180deg,#2f8fd2 0%,#5fb2e6 38%,#a9ddf5 72%,#e9f4f8 100%);
+    transition:opacity .35s ease;}
+  #menu.hidden{opacity:0;pointer-events:none}
+  #menu .top{padding:5vh 6vw 0}
+  #menu h1{margin:0;font:800 clamp(30px,5.4vmin,64px)/0.95 inherit;letter-spacing:-0.02em;color:#1b2a38}
+  #menu h1 span{display:block;font:600 clamp(10px,1.5vmin,15px)/1.6 inherit;letter-spacing:.36em;
+    text-transform:uppercase;color:rgba(25,40,55,.55);margin-top:2.2vmin}
+  #menu .sub{max-width:56ch;margin:2.6vmin 0 0;font:400 clamp(12px,1.6vmin,17px)/1.55 inherit;color:rgba(25,40,55,.72)}
+  #grid{flex:1;overflow-y:auto;padding:3.2vmin 6vw 6vh;display:grid;gap:2vmin;
+    grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-content:start;
+    scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.6) transparent}
+  #grid::-webkit-scrollbar{width:9px}
+  #grid::-webkit-scrollbar-track{background:transparent}
+  #grid::-webkit-scrollbar-thumb{background:rgba(255,255,255,.55);border-radius:9px}
+  .card{background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.7);border-radius:14px;
+    cursor:pointer;transition:transform .12s ease, background .12s ease;backdrop-filter:blur(4px)}
+  .card:hover{transform:translateY(-3px);background:rgba(255,255,255,.62)}
+  .card canvas{display:block;width:100%;height:112px;border-radius:13px 13px 0 0;
+    background:linear-gradient(180deg,#bfe6f8,#e8f6fb)}
+  .card .cap{display:flex;justify-content:space-between;align-items:baseline;padding:9px 12px 11px}
+  .card .cap b{font:700 13px/1 inherit;letter-spacing:.02em}
+  .card .cap i{font:500 10px/1 inherit;font-style:normal;color:rgba(30,45,60,.5);letter-spacing:.08em;text-transform:uppercase}
+  #menu .foot{padding:0 6vw 3vh;display:flex;gap:2vmin;align-items:center;flex-wrap:wrap}
+  .btn{pointer-events:auto;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.5);
+    color:#1d2b39;border-radius:12px;padding:12px 20px;font:700 14px/1 inherit;cursor:pointer;
+    letter-spacing:.03em;box-shadow:0 4px 18px rgba(40,70,100,.14);transition:background .12s}
+  .btn:hover{background:rgba(255,255,255,.75)}
+  #menu .meta{margin-left:auto;font:500 11px/1.5 inherit;color:rgba(30,45,60,.55);text-align:right}
+  #pause{position:fixed;inset:0;z-index:15;display:none;place-items:center;
+    background:rgba(16,28,40,.32);backdrop-filter:blur(6px)}
+  #pause.show{display:grid}
+  #pause .panel{background:rgba(255,255,255,.86);border-radius:18px;padding:30px 34px;min-width:300px;
+    box-shadow:0 20px 60px rgba(10,25,40,.35);text-align:center;max-height:92vh;overflow:auto}
+  #pause h2{margin:0 0 8px;font:800 20px/1 inherit;letter-spacing:.06em;text-transform:uppercase}
+  #pause #pauseMap{font:700 13px/1.4 inherit;color:rgba(25,38,52,.72);margin:0 0 4px}
+  #pause #pauseStats{font:500 12px/1.6 inherit;color:rgba(25,38,52,.55);margin:0 0 16px}
+  #pause .setting{display:flex;align-items:center;gap:10px;margin:9px 0;font:600 12px/1 inherit;color:#26303a}
+  #pause .setting label{width:84px;text-align:left}
+  #pause .setting input{flex:1;accent-color:#ef7b68;min-width:120px}
+  #pause .setting b{width:44px;text-align:right}
+  #pause .btn{display:block;width:100%;margin:9px 0}
+  @media (max-width:700px){
+    #grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));padding:2vmin 4vw 4vh}
+    .card canvas{height:84px}
+    #menu .top{padding:3.4vh 5vw 0}
+    .edge.left,.edge.right{width:26vw}
+    #pauseBtn{left:31vw;width:11vmin;height:11vmin}
+    #counter{font-size:clamp(15px,4.4vmin,30px)}
+    .zone{font-size:clamp(13px,3.5vmin,26px);padding:0 7%}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="overlay">
+  <div id="hud">
+    <div id="counter"><b id="countNum">0</b> <span id="countWord">перехватов</span></div>
+
+    <div class="edge left">
+      <button id="letgo" class="zone">Отпустить</button>
+      <button id="sticky" class="zone">Прилипание</button>
+      <button id="resetZone" class="zone">Сброс</button>
+    </div>
+
+    <div class="edge right">
+      <button id="arch" class="zone">Прогиб</button>
+      <button id="tuck" class="zone">Группировка</button>
+      <button id="pike" class="zone">Прямое тело</button>
+    </div>
+
+    <button id="pauseBtn" aria-label="pause"><i></i><i></i><i></i></button>
+    <div id="slowTag">slow motion</div>
+    <div id="hint"><b>&larr;</b> прогиб &nbsp; <b>&rarr;</b> прямое тело &nbsp; <b>&darr;/space</b> группировка &nbsp; <b>&uarr;/F</b> отпустить &nbsp; <b>shift</b> slow-mo &nbsp; <b>R</b> сброс &nbsp; <b>esc</b> пауза</div>
+  </div>
+  <div id="flash"></div>
+</div>
+
+<div id="menu">
+  <div class="top">
+    <h1>NoomiClone<span>html5 · full remake</span></h1>
+    <p class="sub">Swing from bar to bar, pump with your body, let go and catch the next one.
+      All 23 maps below were rebuilt from the scene data of the mobile build.</p>
+  </div>
+  <div id="grid"></div>
+  <div class="foot">
+    <button class="btn" id="quickPlay">quick play</button>
+    <button class="btn" id="menuMute">sound: on</button>
+    <div class="meta" id="menuMeta">ragdoll physics · planck.js<br>18 maps · regrab counter · slow-mo</div>
+  </div>
+</div>
+
+<div id="pause">
+  <div class="panel">
+    <h2>пауза</h2>
+    <div id="pauseMap">—</div>
+    <div id="pauseStats">0 перехватов · 0.00 с · 0.0 м</div>
+    <div class="setting"><label>гравитация</label><input id="grav" type="range" min="6" max="22" step="0.1" value="14.2"><b id="gravV">14.2</b></div>
+    <div class="setting"><label>масштаб</label><input id="zoom" type="range" min="80" max="145" step="1" value="105"><b id="zoomV">105%</b></div>
+    <button class="btn" id="slowBtn">замедление: выкл</button>
+    <button class="btn" id="resumeBtn">продолжить</button>
+    <button class="btn" id="restartBtn">заново</button>
+    <button class="btn" id="mapsBtn">выбор карты</button>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="planck.min.js"></script>
+<script src="maps.js"></script>
+<script>
+(() => {
+"use strict";
+
+/* =====================================================================
+   NoomiClone — HTML5 remake.
+   Physics / proportions / joints recovered from the Unity mobile build
+   (Unity 6000.3, com.JamesWest.NoomiClone):
+     body masses  head .0826  torso .551  arm .057  thigh .105
+                  calf .0475  foot .01
+     hinge limits neck -80..30  shoulder -15..150  hip -15..150
+                  knee -150..0   ankle -30..30
+     limb sizes:  arm .8x.12, torso .75x.15, thigh .54x.12,
+                  calf .54x.12, foot .275x.05, head r .1625
+     map geometry: unpacked from the level scenes (bars, walls, ground)
+   ===================================================================== */
+
+const pl = window.planck;
+const { Vec2, World, Box, Circle, RevoluteJoint } = pl;
+const DEG = Math.PI / 180;
+
+const canvas = document.getElementById("c");
+
+let W = 1, H = 1, DPR = 1, scale = 130;
+const cam = { x: 0, y: 2, vx: 0, zoom: 1, targetZoom: 1 };
+
+/* ------------------------------------------------------------------ */
+/*  state                                                              */
+/* ------------------------------------------------------------------ */
+
+let world = null;
+let mapKey = null;
+let mapData = null;
+let barBodies = [];     // {x1,y1,x2,y2,r, len, ux,uy, body}
+let boxDefs = [];       // near-plane boxes (collide + draw)
+let farBoxes = [];      // decorative boxes behind / in front of the play plane
+let rag = null;
+let grips = [];
+let joints = [];        // pose joints {j,a,b,k,d,group,target}
+let onBar = false;
+let gripKind = "";      // "bar" | "ledge"
+let gripAt = null;
+let regrabs = 0;
+let cooldown = 0;
+let airTime = 0;
+let runTime = 0;
+let started = false;
+let startX = 0;
+let maxDist = 0;
+let paused = false;
+let inMenu = true;
+let slowmo = false;
+let sticky = true;
+let gravity = 14.2;
+let userZoom = 1.05;
+let slowSetting = false;
+
+const input = { arch: false, tuck: false, pike: false };
+
+/* ------------------------------------------------------------------ */
+/*  physics helpers                                                    */
+/* ------------------------------------------------------------------ */
+
+function makeWorld(gravity) {
+  const w = new World({ gravity: new Vec2(0, gravity), allowSleep: false });
+  w.setContinuousPhysics(false); // this planck build crashes on TOI with circle shapes
+  return w;
+}
+
+function addStaticBox(x, y, hx, hy, a) {
+  const b = world.createBody({ type: "static", position: new Vec2(x, y), angle: a || 0 });
+  b.createFixture(new Box(hx, hy), { friction: 0.75, restitution: 0.02 });
+  return b;
+}
+
+/* ------------------------------------------------------------------ */
+/*  map loading                                                        */
+/* ------------------------------------------------------------------ */
+
+function loadMap(key) {
+  mapKey = key;
+  mapData = window.NOOMI_MAPS[key];
+  world = makeWorld(-gravity);
+  barBodies = [];
+  boxDefs = [];
+  farBoxes = [];
+  rag = null;
+  grips = [];
+  joints = [];
+  regrabs = 0;
+  runTime = 0;
+  maxDist = 0;
+  started = false;
+  onBar = false;
+  cooldown = 0;
+  airTime = 0;
+  paused = false;
+  slowmo = slowSetting;
+  input.arch = input.tuck = input.pike = false;
+
+  for (const k of mapData.k) {
+    const [x, y, hx, hy, a, z, hz, name] = k;
+    const def = { x, y, hx, hy, a, z: z || 0, hz: hz || 0, name: name || "", top: y + hy };
+    if (Math.abs(def.z) - def.hz <= 0.45) {
+      boxDefs.push(def);
+      addStaticBox(x, y, hx, hy, a);
+    } else {
+      farBoxes.push(def);
+    }
+  }
+
+  for (const b of mapData.b) {
+    const [x1, y1, x2, y2, r] = b;
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    const ux = len > 1e-6 ? dx / len : 0, uy = len > 1e-6 ? dy / len : 0;
+    // collision: a chain of small static circles along the bar
+    const n = Math.max(1, Math.ceil(len / 0.18));
+    const body = world.createBody({ type: "static", position: new Vec2((x1 + x2) / 2, (y1 + y2) / 2) });
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const px = x1 + dx * t, py = y1 + dy * t;
+      const local = new Vec2(px - (x1 + x2) / 2, py - (y1 + y2) / 2);
+      // a circle fixture positioned via a polygon-like offset: use a small box at the point
+      const shape = new Box(r, r, local, 0);
+      body.createFixture(shape, { friction: 0.55, restitution: 0.05 });
+    }
+    barBodies.push({ x1, y1, x2, y2, r, len, ux, uy, body });
+  }
+
+  const spawn = pickSpawn();
+  cam.x = spawn.x;
+  cam.y = spawn.y - 0.6;
+  cam.zoom = 1; cam.targetZoom = 1;
+  buildScene3D();
+  buildRagdoll(spawn);
+  updateHud();
+}
+
+function pickSpawn() {
+  const bars = mapData.b;
+  if (bars.length) {
+    // choose a bar with room underneath, prefer one at comfortable height
+    let best = null, bestScore = -1e9;
+    for (const b of bars) {
+      const [x1, y1, x2, y2] = b;
+      const x = (x1 + x2) / 2, y = (y1 + y2) / 2;
+      let clear = 99;
+      for (const k of boxDefs) {
+        if (k.hx < 0.2 || k.a !== 0) continue;
+        if (x > k.x - k.hx - 0.5 && x < k.x + k.hx + 0.5 && k.top < y) {
+          clear = Math.min(clear, y - k.top);
+        }
+      }
+      let score = Math.min(clear, 4.5) * 10 - Math.abs(x - (mapData.s[0] ? mapData.s[0][0] : 0)) * 0.15;
+      if (clear < 3.0) score -= 60;
+      if (score > bestScore) { bestScore = score; best = b; }
+    }
+    const b = best || bars[0];
+    return { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, bar: b, hanging: true };
+  }
+  // no bars: stand on the tallest nearby platform
+  const s = mapData.s[0];
+  const x0 = s ? s[0] : 0;
+  let top = -1e9, bx = x0;
+  for (const k of boxDefs) {
+    if (k.hx < 0.3 || k.a !== 0) continue;
+    if (x0 > k.x - k.hx - 1 && x0 < k.x + k.hx + 1) {
+      if (k.top > top) { top = k.top; bx = Math.max(k.x - k.hx + 0.5, Math.min(k.x + k.hx - 0.5, x0)); }
+    }
+  }
+  if (top < -1e8) top = 0;
+  return { x: bx, y: top + 2.66, bar: null, hanging: false };
+}
+
+/* ------------------------------------------------------------------ */
+/*  ragdoll                                                            */
+/* ------------------------------------------------------------------ */
+
+/* local offsets measured downward from the hands (y = 0 at bar) */
+const DEFS = {
+  head:   { ox: 0.00,   oy: -0.600, hx: 0.1625, hy: 0.1625, m: 0.0826, circle: true },
+  torso:  { ox: 0.00,   oy: -1.150, hx: 0.0750, hy: 0.3750, m: 0.5510 },
+  armL:   { ox: 0.00,   oy: -0.400, hx: 0.0600, hy: 0.4000, m: 0.0570, near: true },
+  armR:   { ox: 0.00,   oy: -0.400, hx: 0.0600, hy: 0.4000, m: 0.0570 },
+  thighL: { ox: 0.00,   oy: -1.775, hx: 0.0600, hy: 0.2700, m: 0.1050, near: true },
+  thighR: { ox: 0.00,   oy: -1.775, hx: 0.0600, hy: 0.2700, m: 0.1050 },
+  calfL:  { ox: 0.00,   oy: -2.275, hx: 0.0600, hy: 0.2700, m: 0.0475, near: true },
+  calfR:  { ox: 0.00,   oy: -2.275, hx: 0.0600, hy: 0.2700, m: 0.0475 },
+  footL:  { ox: 0.075,  oy: -2.550, hx: 0.1375, hy: 0.0250, m: 0.0100, near: true },
+  footR:  { ox: 0.075,  oy: -2.550, hx: 0.1375, hy: 0.0250, m: 0.0100 }
+};
+
+const ANCH = {
+  neck: -0.775,
+  shoulder: -0.775,
+  hip: -1.505,
+  knee: -2.005,
+  ankle: -2.530
+};
+
+function buildRagdoll(spawn) {
+  rag = {};
+  for (const [id, d] of Object.entries(DEFS)) {
+    const body = world.createBody({
+      type: "dynamic",
+      position: new Vec2(spawn.x + d.ox, spawn.y + d.oy),
+      angle: 0,
+      linearDamping: 0.02,
+      angularDamping: 0.05
+    });
+    const area = d.circle ? Math.PI * d.hx * d.hy : 4 * d.hx * d.hy;
+    const dens = d.m / area;
+    body.createFixture(d.circle ? new Circle(d.hx) : new Box(d.hx, d.hy), {
+      density: dens, friction: 0.62, restitution: 0.03,
+      filterGroupIndex: -1, filterCategoryBits: 1, filterMaskBits: 0xffff
+    });
+    rag[id] = body;
+  }
+
+  // joint construction: hinge located at a point in body space
+  const J = (a, b, yAnchor, lo, hi, k, d, group, side) => {
+    const anchor = new Vec2(0.0, yAnchor);
+    const la = new Vec2(anchor.x - DEFS[a].ox, anchor.y - DEFS[a].oy);
+    const lb = new Vec2(anchor.x - DEFS[b].ox, anchor.y - DEFS[b].oy);
+    const j = new RevoluteJoint({
+      localAnchorA: la, localAnchorB: lb,
+      referenceAngle: 0,
+      enableLimit: true, lowerAngle: lo * DEG, upperAngle: hi * DEG,
+      collideConnected: false
+    }, rag[a], rag[b]);
+    world.createJoint(j);
+    joints.push({ j, a: rag[a], b: rag[b], k, d, group, side: side || "", target: 0 });
+  };
+
+  J("head", "torso", ANCH.neck, -80, 30, 2.2, 0.06, "neck", "");
+  J("armL", "torso", ANCH.shoulder, -15, 150, 5.5, 0.10, "shoulder", "L");
+  J("armR", "torso", ANCH.shoulder, -15, 150, 5.5, 0.10, "shoulder", "R");
+  J("torso", "thighL", ANCH.hip, -15, 150, 6.0, 0.10, "hip", "L");
+  J("torso", "thighR", ANCH.hip, -15, 150, 6.0, 0.10, "hip", "R");
+  J("thighL", "calfL", ANCH.knee, -150, 0, 5.0, 0.09, "knee", "L");
+  J("thighR", "calfR", ANCH.knee, -150, 0, 5.0, 0.09, "knee", "R");
+  J("calfL", "footL", ANCH.ankle, -30, 30, 1.4, 0.05, "ankle", "L");
+  J("calfR", "footR", ANCH.ankle, -30, 30, 1.4, 0.05, "ankle", "R");
+
+  buildCharacter3D();
+
+  startX = spawn.x;
+  if (spawn.hanging) {
+    grabBar(spawn.bar, true);
+  }
+}
+
+function handPoint(arm) {
+  return arm.getWorldPoint(new Vec2(0, 0.40));
+}
+
+/* ------------------------------------------------------------------ */
+/*  gripping                                                           */
+/* ------------------------------------------------------------------ */
+
+function gripSegment(target, hand, body, kind) {
+  const j = new RevoluteJoint({
+    localAnchorA: new Vec2(0, 0.40),
+    localAnchorB: new Vec2(hand.x - target.x, hand.y - target.y),
+    referenceAngle: 0,
+    collideConnected: false
+  }, rag.armL, body);
+  const j2 = new RevoluteJoint({
+    localAnchorA: new Vec2(0, 0.40),
+    localAnchorB: new Vec2(hand.x - target.x, hand.y - target.y),
+    referenceAngle: 0,
+    collideConnected: false
+  }, rag.armR, body);
+  world.createJoint(j); world.createJoint(j2);
+  grips.push({ j, j2, body, x: target.x, y: target.y, kind });
+  onBar = true;
+  gripKind = kind;
+  airTime = 0;
+}
+
+function grabBar(bar, silent) {
+  if (onBar) return;
+  const cx = (bar[0] + bar[2]) / 2, cy = (bar[1] + bar[3]) / 2;
+  const h = handPoint(rag.armL);
+  const body = world.createBody({ type: "static", position: new Vec2(h.x, h.y) });
+  // weld both hands to the same world point
+  const mk = (arm) => {
+    const j = new RevoluteJoint({
+      localAnchorA: new Vec2(0, 0.40), localAnchorB: new Vec2(0, 0),
+      referenceAngle: 0, collideConnected: false
+    }, arm, body);
+    world.createJoint(j);
+    return j;
+  };
+  const jL = mk(rag.armL), jR = mk(rag.armR);
+  grips.push({ j: jL, j2: jR, body, x: h.x, y: h.y, kind: "bar", bar });
+  onBar = true; gripKind = "bar"; airTime = 0;
+  gripAt = { x: cx, y: cy };
+  lastGrip = { x: h.x, y: h.y };
+  if (!silent) {
+    regrabs++;
+    started = true;
+    updateHud();
+    flash(0.08);
+    spark(h, 12);
+    ping(720 + Math.random() * 70, 0.08, "triangle", 0.05);
+    ping(1480 + Math.random() * 120, 0.06, "sine", 0.03);
+  } else {
+    startX = h.x;
+  }
+}
+
+function grabLedge(box, hand) {
+  if (onBar) return;
+  const body = world.createBody({ type: "static", position: new Vec2(hand.x, hand.y) });
+  const mk = (arm) => {
+    const j = new RevoluteJoint({
+      localAnchorA: new Vec2(0, 0.40), localAnchorB: new Vec2(0, 0),
+      referenceAngle: 0, collideConnected: false
+    }, arm, body);
+    world.createJoint(j);
+    return j;
+  };
+  const jL = mk(rag.armL), jR = mk(rag.armR);
+  grips.push({ j: jL, j2: jR, body, x: hand.x, y: hand.y, kind: "ledge", box });
+  onBar = true; gripKind = "ledge"; airTime = 0;
+  lastGrip = { x: hand.x, y: hand.y };
+  regrabs++; started = true;
+  updateHud();
+  flash(0.06);
+  spark(hand, 8);
+  ping(560 + Math.random() * 60, 0.09, "triangle", 0.045);
+  thud(0.25);
+}
+
+function release() {
+  if (!onBar) return;
+  for (const g of grips) {
+    world.destroyJoint(g.j);
+    if (g.j2) world.destroyJoint(g.j2);
+    if (g.body && g.kind !== "bar") world.destroyBody(g.body);
+    else if (g.body) world.destroyBody(g.body);
+  }
+  grips = [];
+  onBar = false;
+  gripKind = "";
+  cooldown = 0.33;
+  airTime = 0;
+  started = true;
+  whoosh();
+}
+
+function releaseGripsOnly() {
+  for (const g of grips) {
+    if (g.j) world.destroyJoint(g.j);
+    if (g.j2) world.destroyJoint(g.j2);
+    if (g.body) world.destroyBody(g.body);
+  }
+  grips = [];
+  onBar = false;
+  gripKind = "";
+}
+
+let lastGrip = null;
+let landTimer = 0;
+
+function clearRag() {
+  if (!rag) return;
+  releaseGripsOnly();
+  for (const s of joints) world.destroyJoint(s.j);
+  joints = [];
+  for (const b of Object.values(rag)) world.destroyBody(b);
+  rag = null;
+}
+
+function respawnAtLast() {
+  if (!lastGrip) { doReset(); return; }
+  const keepReg = regrabs, keepTime = runTime, keepStarted = started;
+  clearRag();
+  const x = lastGrip.x, y = lastGrip.y;
+  buildRagdoll({ x, y, bar: [x, y, x, y, 0.05], hanging: true });
+  regrabs = keepReg;
+  runTime = keepTime;
+  started = keepStarted;
+  landTimer = 0;
+  acc = 0;
+  flash(0.16);
+  updateHud();
+}
+
+/* try to grab: hands near a bar, or a hand near a ledge top */
+function tryGrab() {
+  if (!rag || onBar || cooldown > 0 || !sticky) return;
+  const hands = [handPoint(rag.armL), handPoint(rag.armR)];
+  let best = null, bestD = 0.34;
+
+  for (const b of barBodies) {
+    for (const h of hands) {
+      const d = distToSeg(h.x, h.y, b.x1, b.y1, b.x2, b.y2);
+      if (d < bestD) { bestD = d; best = { kind: "bar", bar: b, h }; }
+    }
+  }
+  if (best) {
+    // snap the hand onto the bar for a clean grip
+    const h = closestOnSeg(best.h.x, best.h.y, best.bar.x1, best.bar.y1, best.bar.x2, best.bar.y2);
+    grabBar([h.x, h.y, h.x, h.y, best.bar.r], false);
+    return;
+  }
+
+  // ledges: grab the top edge of static boxes while falling past them
+  const v = rag.armL.getLinearVelocity();
+  for (const k of boxDefs) {
+    if (k.a !== 0 || k.hx < 0.25 || k.hx > 3.2) continue;
+    if (k.top < 1.2) continue;
+    const top = k.top;
+    for (const h of hands) {
+      if (h.y > top + 0.06 || h.y < top - 0.30) continue;
+      if (h.x < k.x - k.hx - 0.05 || h.x > k.x + k.hx + 0.05) continue;
+      if (v.y > 1.2) continue;
+      grabLedge(k, h);
+      return;
+    }
+  }
+}
+
+function distToSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const L = dx * dx + dy * dy;
+  let t = L > 0 ? ((px - x1) * dx + (py - y1) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t));
+  const qx = x1 + dx * t, qy = y1 + dy * t;
+  return Math.hypot(px - qx, py - qy);
+}
+function closestOnSeg(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const L = dx * dx + dy * dy;
+  let t = L > 0 ? ((px - x1) * dx + (py - y1) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t));
+  return { x: x1 + dx * t, y: y1 + dy * t };
+}
+
+/* ------------------------------------------------------------------ */
+/*  pose                                                               */
+/* ------------------------------------------------------------------ */
+
+const POSE = {
+  rest:  { neck: 4,  shoulder: 6,  hip: 8,  knee: -18, ankle: 4 },
+  arch:  { neck: 26, shoulder: 18, hip: -16, knee: -4, ankle: 0 },
+  tuck:  { neck: 30, shoulder: 8,  hip: 118, knee: -140, ankle: -24 },
+  pike:  { neck: 20, shoulder: -4, hip: 62,  knee: -2, ankle: 18 }
+};
+const poseNow = { neck: 0, shoulder: 0, hip: 0, knee: 0, ankle: 0 };
+let asym = 1;
+
+function updatePose(dt) {
+  const want = input.tuck ? POSE.tuck : input.pike ? POSE.pike : input.arch ? POSE.arch : POSE.rest;
+  const k = 1 - Math.pow(0.00002, dt);
+  for (const g in poseNow) poseNow[g] += (want[g] - poseNow[g]) * Math.min(1, k * 1.5);
+  const moving = input.arch || input.tuck || input.pike;
+  asym += ((moving ? 0 : 1) - asym) * Math.min(1, dt * 3.2);
+  for (const s of joints) {
+    let t = poseNow[s.group];
+    if (s.side === "R") {
+      if (s.group === "hip") t += 14 * asym;
+      else if (s.group === "knee") t -= 28 * asym;
+      else if (s.group === "ankle") t += 5 * asym;
+    }
+    s.target = t * DEG;
+  }
+}
+
+function driveJoints() {
+  if (!rag) return;
+  for (const s of joints) {
+    const ang = s.j.getJointAngle();
+    const spd = s.j.getJointSpeed();
+    let t = s.k * (s.target - ang) - s.d * spd;
+    // soft clamp
+    const lim = 3.2;
+    if (t > lim) t = lim;
+    if (t < -lim) t = -lim;
+    s.b.applyTorque(t, true);
+    s.a.applyTorque(-t, true);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  centre of mass                                                     */
+/* ------------------------------------------------------------------ */
+
+function com() {
+  let x = 0, y = 0, m = 0;
+  for (const b of Object.values(rag)) {
+    const p = b.getPosition(), mm = b.getMass();
+    x += p.x * mm; y += p.y * mm; m += mm;
+  }
+  return { x: x / m, y: y / m };
+}
+function comVel() {
+  let x = 0, y = 0, m = 0;
+  for (const b of Object.values(rag)) {
+    const v = b.getLinearVelocity(), mm = b.getMass();
+    x += v.x * mm; y += v.y * mm; m += mm;
+  }
+  return { x: x / m, y: y / m };
+}
+
+/* swing assist: shift weight / pump like the original */
+function pump(dt) {
+  if (!rag || !onBar) return;
+  const c = com(), v = comVel();
+  const gy = gripAt ? gripAt.y : c.y + 1.3;
+  const gx = gripAt ? gripAt.x : c.x;
+  const px = c.x - gx, py = c.y - gy;
+  const r = Math.hypot(px, py) || 1;
+  const tx = -py / r, ty = px / r;          // counter-clockwise tangent
+  const vt = v.x * tx + v.y * ty;
+  let dir = 0;
+  if (input.arch) dir = 1;
+  else if (input.tuck || input.pike) dir = -1;
+  if (!dir) return;
+  const maxSp = 8.4;
+  if (Math.abs(vt) > maxSp) return;
+  const f = 13.0 * (1 - Math.abs(vt) / maxSp);
+  for (const b of Object.values(rag)) {
+    const m = b.getMass();
+    b.applyForce(new Vec2(tx * dir * f * m, ty * dir * f * m), b.getWorldCenter(), true);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  step                                                               */
+/* ------------------------------------------------------------------ */
+
+const SIM_DT = 1 / 120;
+let acc = 0;
+
+function floorUnder(x) {
+  let top = -1e9;
+  for (const k of boxDefs) {
+    if (k.a !== 0 || k.hx < 0.5) continue;
+    if (x > k.x - k.hx && x < k.x + k.hx) top = Math.max(top, k.top);
+  }
+  return top;
+}
+
+function step(dt) {
+  if (cooldown > 0) cooldown -= dt;
+  if (started) runTime += dt;
+  airTime = onBar ? 0 : airTime + dt;
+
+  updatePose(dt);
+  if (!window.__skipDrive) driveJoints();
+  if (!window.__skipPump) pump(dt);
+
+  world.step(dt, 8, 4);
+
+  if (rag) {
+    tryGrab();
+    fx(dt);
+    const c = com();
+    maxDist = Math.max(maxDist, Math.abs(c.x - startX));
+    if (!onBar) {
+      const gy = floorUnder(c.x);
+      if (gy > -1e8 && c.y < gy + 0.42) landTimer += dt;
+      else landTimer = 0;
+      if (landTimer > 0.85) respawnAtLast();
+    } else {
+      landTimer = 0;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  fx                                                                 */
+/* ------------------------------------------------------------------ */
+
+const sparks = [];
+const dust = [];
+const trail = [];
+
+function spark(p, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = 0.5 + Math.random() * 2;
+    sparks.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45 + Math.random() * 0.3, max: 0.75 });
+  }
+}
+function dustAt(x, y, power) {
+  for (let i = 0; i < 7; i++) {
+    dust.push({
+      x: x + (Math.random() - 0.5) * 0.4, y: y + 0.04,
+      vx: (Math.random() - 0.5) * 2.4 * power, vy: 0.3 + Math.random() * 1.4 * power,
+      r: 0.05 + Math.random() * 0.10, life: 0.4 + Math.random() * 0.4, max: 0.8
+    });
+  }
+}
+let landCd = 0;
+function fx(dt) {
+  if (landCd > 0) landCd -= dt;
+  const groundY = floorUnder(com().x);
+  for (const [id, b] of Object.entries(rag)) {
+    const p = b.getPosition();
+    if (p.y < groundY + 0.12 && landCd <= 0) {
+      const v = b.getLinearVelocity();
+      const sp = Math.hypot(v.x, v.y);
+      if (sp > 3 && (id === "footL" || id === "footR" || id === "torso" || id === "head" || id === "calfL" || id === "calfR")) {
+        dustAt(p.x, groundY, Math.min(1.7, sp / 5));
+        thud(Math.min(1, sp / 9));
+        landCd = 0.28;
+      }
+    }
+  }
+  if (Math.random() < 0.75) {
+    const p = rag.calfL.getPosition();
+    trail.push({ x: p.x, y: p.y, t: performance.now() / 1000 });
+  }
+  while (trail.length && performance.now() / 1000 - trail[0].t > 0.35) trail.shift();
+}
+
+/* ------------------------------------------------------------------ */
+/*  audio                                                              */
+/* ------------------------------------------------------------------ */
+
+let actx = null, muted = false;
+function audio() {
+  if (muted) return null;
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+function ping(freq, dur, type, gain) {
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  const t = a.currentTime;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(gain || 0.05, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+function whoosh() {
+  const a = audio(); if (!a) return;
+  const len = Math.floor(a.sampleRate * 0.3);
+  const buf = a.createBuffer(1, len, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const n = a.createBufferSource(); n.buffer = buf;
+  const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 760; f.Q.value = 0.7;
+  const g = a.createGain(); g.gain.value = 0.05;
+  n.connect(f); f.connect(g); g.connect(a.destination); n.start();
+}
+function thud(power) {
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(130, a.currentTime);
+  o.frequency.exponentialRampToValueAtTime(46, a.currentTime + 0.18);
+  g.gain.setValueAtTime(0.09 * power, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.22);
+  o.connect(g); g.connect(a.destination);
+  o.start(); o.stop(a.currentTime + 0.24);
+}
+function metallic(power) {
+  const a = audio(); if (!a) return;
+  [1180, 1760, 2390].forEach((f, i) => {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = "square"; o.frequency.value = f * (1 + Math.random() * 0.02);
+    g.gain.setValueAtTime(0.02 * power / (i + 1), a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.14);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.16);
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/*  3D renderer (three.js)                                             */
+/* ------------------------------------------------------------------ */
+
+const THREE = window.THREE;
+let renderer = null, scene = null, camera = null;
+let mapGroup = null, ragGroup = null;
+let ragMeshes = {};
+let ragJointMarks = [];
+let bodyZ = new Map();
+let clouds = [];
+let skyTex = null;
+let sun = null, sunTarget = null;
+let skyMesh = null;
+let matCache = new Map();
+
+const CHAR = {
+  purple: 0x6a2fa4,
+  purpleFar: 0x57267f,
+  glove: 0xf8f5ed,
+  hat: 0x141318
+};
+
+function initGL() {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(38, 1, 0.1, 300);
+  camera.zoom = 1;
+
+  skyMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(420, 240),
+    new THREE.MeshBasicMaterial({ depthWrite: false, fog: false, toneMapped: false })
+  );
+  skyMesh.position.z = -95;
+  skyMesh.renderOrder = -100;
+  scene.add(skyMesh);
+
+  scene.add(new THREE.HemisphereLight(0xe9f7ff, 0x9c8b70, 0.92));
+
+  sun = new THREE.DirectionalLight(0xfff1d8, 1.32);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -14;
+  sun.shadow.camera.right = 14;
+  sun.shadow.camera.top = 14;
+  sun.shadow.camera.bottom = -14;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 80;
+  sun.shadow.bias = -0.0012;
+  sun.shadow.normalBias = 0.02;
+  sunTarget = new THREE.Object3D();
+  scene.add(sunTarget);
+  sun.target = sunTarget;
+  scene.add(sun);
+
+  makeClouds();
+}
+
+function resize() {
+  W = Math.max(1, window.innerWidth);
+  H = Math.max(1, window.innerHeight);
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  if (renderer) {
+    renderer.setPixelRatio(DPR);
+    renderer.setSize(W, H, false);
+  }
+  if (camera) {
+    camera.aspect = W / H;
+    camera.updateProjectionMatrix();
+  }
+  scale = Math.min(W / 12.6, H / 8.4);
+}
+window.addEventListener("resize", resize);
+
+/* ---------- sky / clouds ---------- */
+
+function theme(key) {
+  if (key === "level24" || key === "level23") return "sea";
+  if (key === "level20") return "city";
+  if (key === "level21") return "park";
+  if (key === "level22") return "cliff";
+  return "day";
+}
+
+function skyStops(key) {
+  const th = theme(key || "");
+  if (th === "sea") {
+    return [[0, "#2f8fca"], [0.42, "#62b6e3"], [0.76, "#b9e2f2"], [1, "#e4f4f8"]];
+  }
+  if (th === "cliff") {
+    return [[0, "#3f93cf"], [0.5, "#8ec9e9"], [0.84, "#f0e0c8"], [1, "#f7eede"]];
+  }
+  if (th === "park") {
+    return [[0, "#48a4d9"], [0.44, "#7cc5e8"], [0.78, "#c3e7f6"], [1, "#e8f6fb"]];
+  }
+  if (th === "city") {
+    return [[0, "#4b9fd4"], [0.46, "#79c1e5"], [0.8, "#c3e3f2"], [1, "#e6f3f8"]];
+  }
+  return [[0, "#3d9ad6"], [0.42, "#6cbce8"], [0.75, "#bde5f7"], [1, "#e6f6fb"]];
+}
+
+function skyGradient(key) {
+  const stops = skyStops(key);
+  const c = document.createElement("canvas");
+  c.width = 16; c.height = 256;
+  const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  for (const [p, col] of stops) gr.addColorStop(p, col);
+  g.fillStyle = gr; g.fillRect(0, 0, 16, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+}
+
+function horizonColor(key) {
+  const th = theme(key || "");
+  if (th === "cliff") return 0xf3e6cf;
+  if (th === "park") return 0xd8ecdf;
+  return 0xd8eef8;
+}
+
+function cloudTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 128;
+  const g = c.getContext("2d");
+  const blobs = [[70, 76, 40], [112, 60, 46], [160, 58, 42], [198, 76, 33], [92, 90, 33], [150, 88, 35]];
+  for (const [x, y, r] of blobs) {
+    const gr = g.createRadialGradient(x, y, r * 0.12, x, y, r);
+    gr.addColorStop(0, "rgba(255,255,255,.98)");
+    gr.addColorStop(0.62, "rgba(255,255,255,.88)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+
+function makeClouds() {
+  const tex = cloudTexture();
+  for (let i = 0; i < 11; i++) {
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.9, depthWrite: false, fog: false });
+    const s = new THREE.Sprite(mat);
+    const w = 7 + (i % 3) * 3.2;
+    s.scale.set(w, w * 0.38, 1);
+    s.position.set(-46 + i * 8.6, 6.2 + (i % 4) * 1.15, -26 - (i % 3) * 9);
+    scene.add(s);
+    clouds.push(s);
+  }
+}
+
+/* ---------- scene building ---------- */
+
+function paletteHex(name) {
+  const n = (name || "").toLowerCase();
+  if (n.includes("tree")) return 0x4f8a4c;
+  if (n.includes("grass") || n.includes("hedge")) return 0x5fae4c;
+  if (n.includes("dirt") || n.includes("soil")) return 0x9a6a45;
+  if (n.includes("water")) return 0x4a9fd0;
+  if (n.includes("glass") || n.includes("window")) return 0xa9d7e4;
+  if (n.includes("ground") || n.includes("street")) return 0xd9432c;
+  if (n.includes("wall")) return 0xd8cec0;
+  if (/support|post|column|^leg\b|leg \(/.test(n)) return 0xd2c9b8;
+  if (n.includes("crate") || n.includes("box")) return 0xc79f6c;
+  if (n.includes("platform") || n.includes("walkway") || n.includes("deck") || n.includes("ledge")) return 0xdcd2bd;
+  return 0xd2c8b6;
+}
+
+function shadeHex(hex, f) {
+  const r = ((hex >> 16) & 255) * f;
+  const g = ((hex >> 8) & 255) * f;
+  const b = (hex & 255) * f;
+  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+}
+
+function isSupport(name) {
+  return /support|post|column|^leg\b|leg \(/i.test(name || "");
+}
+
+function matFor(hex, rough, metal) {
+  const key = hex + "|" + rough + "|" + metal;
+  if (!matCache.has(key)) {
+    const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal });
+    mat.color.convertSRGBToLinear();
+    matCache.set(key, mat);
+  }
+  return matCache.get(key);
+}
+
+function clampDepth(k) {
+  const d = (k.hz || 0.35) * 2;
+  return Math.max(0.35, Math.min(5.2, d));
+}
+
+function addBox3D(x, y, hx, hy, angle, z, depth, color, rough) {
+  const geo = new THREE.BoxGeometry(Math.max(0.02, hx * 2), Math.max(0.02, hy * 2), depth);
+  const m = new THREE.Mesh(geo, matFor(color, rough == null ? 0.9 : rough, 0.02));
+  m.position.set(x, y, z);
+  m.rotation.z = angle || 0;
+  m.receiveShadow = true;
+  mapGroup.add(m);
+  return m;
+}
+
+function addSupport3D(k) {
+  const r = Math.max(0.045, k.hx);
+  const geo = new THREE.CylinderGeometry(r, r * 1.03, Math.max(0.1, k.hy * 2), 14, 1);
+  const m = new THREE.Mesh(geo, matFor(paletteHex(k.name), 0.8, 0.06));
+  m.position.set(k.x, k.y, -0.5);
+  m.receiveShadow = true;
+  mapGroup.add(m);
+}
+
+function addBar3D(b) {
+  const mat = matFor(0xd9d2c0, 0.55, 0.18);
+  let mesh;
+  if (b.len < 0.3) {
+    const geo = new THREE.CylinderGeometry(b.r, b.r, 1.9, 14, 1);
+    mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.set(b.x1, b.y1, 0.15);
+  } else {
+    const geo = new THREE.CylinderGeometry(b.r, b.r, b.len, 14, 1);
+    mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.z = Math.atan2(-b.ux, b.uy);
+    mesh.position.set((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, 0);
+  }
+  mesh.castShadow = true;
+  mapGroup.add(mesh);
+}
+
+function buildScene3D() {
+  if (mapGroup) { scene.remove(mapGroup); disposeGroup(mapGroup); mapGroup = null; }
+  matCache = new Map();
+  if (skyTex) { skyTex.dispose(); skyTex = null; }
+  mapGroup = new THREE.Group();
+  scene.add(mapGroup);
+
+  skyTex = skyGradient(mapKey);
+  skyMesh.material.map = skyTex;
+  skyMesh.material.needsUpdate = true;
+  scene.background = new THREE.Color(horizonColor(mapKey)).convertSRGBToLinear();
+  scene.fog = new THREE.Fog(new THREE.Color(horizonColor(mapKey)).convertSRGBToLinear(), 34, 95);
+
+  const supports = new Set();
+  for (const k of boxDefs) {
+    if (isSupport(k.name)) {
+      const key = k.x.toFixed(2) + "," + k.y.toFixed(2) + "," + k.hx.toFixed(2) + "," + k.hy.toFixed(2);
+      if (!supports.has(key)) { supports.add(key); addSupport3D(k); }
+      continue;
+    }
+    addBox3D(k.x, k.y, k.hx, k.hy, k.a, 0, clampDepth(k), paletteHex(k.name));
+  }
+
+  for (const k of farBoxes) {
+    if (isSupport(k.name)) {
+      const key = k.x.toFixed(2) + "," + k.y.toFixed(2) + "," + k.hx.toFixed(2) + "," + k.hy.toFixed(2);
+      if (!supports.has(key)) { supports.add(key); addSupport3D(k); }
+      continue;
+    }
+    const z = Math.max(-15, Math.min(6, (k.z || 0) * 0.9));
+    addBox3D(k.x, k.y, k.hx, k.hy, k.a, z, Math.max(0.3, Math.min(3.2, clampDepth(k))),
+      shadeHex(paletteHex(k.name), 0.84), 1.0);
+  }
+
+  for (const b of barBodies) addBar3D(b);
+}
+
+/* ---------- character ---------- */
+
+function buildCharacter3D() {
+  if (ragGroup) { scene.remove(ragGroup); disposeGroup(ragGroup); ragGroup = null; }
+  ragMeshes = {};
+  ragJointMarks = [];
+  bodyZ = new Map();
+  if (!rag) return;
+
+  ragGroup = new THREE.Group();
+  scene.add(ragGroup);
+
+  const matNear = new THREE.MeshStandardMaterial({ color: CHAR.purple, roughness: 0.68, metalness: 0.05 });
+  const matFar = new THREE.MeshStandardMaterial({ color: CHAR.purpleFar, roughness: 0.74, metalness: 0.04 });
+  const matWhite = new THREE.MeshStandardMaterial({ color: CHAR.glove, roughness: 0.5, metalness: 0.02 });
+  const matHat = new THREE.MeshStandardMaterial({ color: CHAR.hat, roughness: 0.55, metalness: 0.12 });
+  const matBand = new THREE.MeshStandardMaterial({ color: 0x4a3a63, roughness: 0.7 });
+  matNear.color.convertSRGBToLinear();
+  matFar.color.convertSRGBToLinear();
+  matWhite.color.convertSRGBToLinear();
+  matHat.color.convertSRGBToLinear();
+  matBand.color.convertSRGBToLinear();
+
+  for (const id of Object.keys(DEFS)) {
+    const d = DEFS[id];
+    const far = id.endsWith("R");
+    const z = far ? -0.13 : (id === "head" || id === "torso") ? 0 : 0.13;
+    bodyZ.set(rag[id], z);
+
+    let geo;
+    if (d.circle) {
+      geo = new THREE.SphereGeometry(d.hx, 20, 14);
+    } else if (id.startsWith("foot")) {
+      geo = new THREE.BoxGeometry(d.hx * 2, d.hy * 2, 0.13);
+    } else {
+      const r = d.hx;
+      const cylLen = Math.max(0.02, d.hy * 2 - 2 * r);
+      geo = new THREE.CapsuleGeometry(r, cylLen, 5, 12);
+    }
+
+    const mat = id.startsWith("foot") ? matWhite : (far ? matFar : matNear);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    const p = rag[id].getPosition();
+    mesh.position.set(p.x, p.y, z);
+    mesh.rotation.z = rag[id].getAngle();
+    ragGroup.add(mesh);
+    ragMeshes[id] = mesh;
+
+    if (id === "armL" || id === "armR") {
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.078, 14, 10), matWhite);
+      glove.position.set(0, 0.40, 0);
+      glove.castShadow = true;
+      mesh.add(glove);
+    }
+
+    if (id === "footL" || id === "footR") {
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(d.hx * 1.86, 0.016, 0.12), matHat);
+      sole.position.set(0, -d.hy * 0.78, 0);
+      mesh.add(sole);
+    }
+
+    if (id === "head") {
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.022, 22), matHat);
+      brim.position.set(0, d.hx * 0.72, 0);
+      brim.castShadow = true;
+      mesh.add(brim);
+
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.138, 0.30, 18), matHat);
+      crown.position.set(0, d.hx * 0.72 + 0.16, 0);
+      crown.castShadow = true;
+      mesh.add(crown);
+
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.140, 0.140, 0.045, 18), matBand);
+      band.position.set(0, d.hx * 0.72 + 0.035, 0);
+      mesh.add(band);
+    }
+  }
+
+  for (const s of joints) {
+    let r = 0.072;
+    if (s.group === "ankle") r = 0.052;
+    if (s.group === "neck") r = 0.08;
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), s.side === "R" ? matFar : matNear);
+    const zA = bodyZ.get(s.a) || 0, zB = bodyZ.get(s.b) || 0;
+    bead.userData.z = (zA + zB) / 2;
+    ragGroup.add(bead);
+    ragJointMarks.push({ j: s.j, mesh: bead });
+  }
+}
+
+function syncCharacter3D() {
+  if (!rag) return;
+  for (const id in ragMeshes) {
+    const b = rag[id], m = ragMeshes[id];
+    if (!b || !m) continue;
+    const p = b.getPosition();
+    m.position.set(p.x, p.y, bodyZ.get(b) || 0);
+    m.rotation.z = b.getAngle();
+  }
+  for (const jm of ragJointMarks) {
+    const a = jm.j.getAnchorA();
+    jm.mesh.position.set(a.x, a.y, jm.mesh.userData.z);
+  }
+}
+
+function disposeGroup(g) {
+  const geos = new Set(), mats = new Set();
+  g.traverse((o) => {
+    if (o.geometry) geos.add(o.geometry);
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => mats.add(m));
+  });
+  geos.forEach((x) => x.dispose());
+  mats.forEach((x) => x.dispose());
+}
+
+/* ---------- camera / frame ---------- */
+
+function updateCamera3D() {
+  if (!camera) return;
+  if (camera.zoom !== cam.zoom) {
+    camera.zoom += (cam.zoom - camera.zoom) * 0.2;
+    camera.updateProjectionMatrix();
+  }
+  camera.position.set(cam.x + 2.35, cam.y + 3.05, 13.8);
+  camera.lookAt(cam.x - 0.05, cam.y - 0.02, 0);
+  if (sun) {
+    sun.position.set(cam.x - 4, cam.y + 18, 6);
+    sunTarget.position.set(cam.x, cam.y - 2, 0);
+  }
+}
+
+function render(dt) {
+  if (!renderer || !scene) return;
+  syncCharacter3D();
+  updateCamera3D();
+  if (skyMesh) skyMesh.position.set(camera.position.x, camera.position.y, camera.position.z - 95);
+  for (let i = 0; i < clouds.length; i++) {
+    const s = clouds[i];
+    s.position.y = cam.y + 3.5 + (i % 4) * 1.15;
+    if (s.position.x < cam.x - 58) s.position.x += 116;
+    if (s.position.x > cam.x + 58) s.position.x -= 116;
+  }
+  renderer.render(scene, camera);
+}
+
+/* ------------------------------------------------------------------ */
+/*  camera                                                             */
+/* ------------------------------------------------------------------ */
+
+function updateCamera(dt) {
+  if (!rag) return;
+  const c = com(), v = comVel();
+  const tx = c.x + Math.max(-0.7, Math.min(0.7, v.x * 0.14));
+  const ty = c.y + 0.30;
+  cam.x += (tx - cam.x) * Math.min(1, dt * 5.0);
+  cam.y += (ty - cam.y) * Math.min(1, dt * 3.10);
+  const sp = Math.hypot(v.x, v.y);
+  cam.targetZoom = userZoom * (1.06 - Math.min(0.30, sp * 0.035));
+  cam.zoom += (cam.targetZoom - cam.zoom) * Math.min(1, dt * 2.4);
+}
+
+/* ------------------------------------------------------------------ */
+/*  hud                                                                */
+/* ------------------------------------------------------------------ */
+
+const $ = (id) => document.getElementById(id);
+
+function updateHud() {
+  $("countNum").textContent = String(regrabs);
+  $("countWord").textContent = plural(regrabs, "перехват", "перехвата", "перехватов");
+  if (mapData) {
+    $("pauseMap").textContent = mapData.n;
+    $("pauseStats").textContent =
+      regrabs + " " + plural(regrabs, "перехват", "перехвата", "перехватов") +
+      " · " + runTime.toFixed(2) + " с · " + maxDist.toFixed(1) + " м";
+  }
+}
+function plural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return one;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+  return many;
+}
+function flash(a) {
+  const el = $("flash");
+  el.style.opacity = String(a);
+  setTimeout(() => { el.style.opacity = "0"; }, 70);
+}
+
+let lastT = 0, uiT = 0;
+function frame(ts) {
+  const raw = lastT ? (ts - lastT) / 1000 : 0;
+  lastT = ts;
+  let dt = Math.min(0.05, raw);
+  if (paused || inMenu) dt = 0;
+
+  const tsScale = slowmo ? 0.36 : 1;
+  if (rag && !paused && !inMenu) updateCamera(Math.min(0.05, dt));
+
+  acc += dt * tsScale;
+  let guard = 0;
+  while (acc >= SIM_DT && guard++ < 14) { step(SIM_DT); acc -= SIM_DT; }
+
+  render(Math.min(0.05, dt));
+
+  uiT += dt;
+  if (uiT > 0.05) {
+    uiT = 0;
+    if (mapData && paused) {
+      updateHud();
+    }
+    $("slowTag").style.opacity = slowmo && !paused && !inMenu ? "1" : "0";
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------------------------------------------ */
+/*  input                                                              */
+/* ------------------------------------------------------------------ */
+
+function setPose(name, v) {
+  input[name] = v;
+  const el = $(name);
+  if (el) el.classList.toggle("on", v);
+}
+function doLetGo() {
+  if (!onBar) return;
+  release();
+  const el = $("letgo");
+  el.classList.add("on");
+  setTimeout(() => el.classList.remove("on"), 120);
+}
+function doReset() {
+  if (!mapData) return;
+  const key = mapKey;
+  loadMap(key);
+  started = false;
+  runTime = 0;
+  maxDist = 0;
+  acc = 0;
+}
+
+const KEY = {
+  ArrowLeft: "arch", KeyA: "arch",
+  ArrowDown: "tuck", KeyS: "tuck", Space: "tuck",
+  ArrowRight: "pike", KeyD: "pike",
+  ArrowUp: "letgo", KeyW: "letgo", KeyF: "letgo",
+  KeyR: "reset", Escape: "pause"
+};
+
+window.addEventListener("keydown", (e) => {
+  const m = KEY[e.code];
+  if (!m) return;
+  if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
+  if (m === "arch" || m === "tuck" || m === "pike") { if (!e.repeat) setPose(m, true); }
+  else if (m === "letgo") { if (!e.repeat) doLetGo(); }
+  else if (m === "reset") { if (!e.repeat) doReset(); }
+  else if (m === "pause") { if (!e.repeat) togglePause(); }
+  if (e.shiftKey) { slowmo = true; }
+  hideHint();
+});
+window.addEventListener("keyup", (e) => {
+  const m = KEY[e.code];
+  if (m === "arch" || m === "tuck" || m === "pike") setPose(m, false);
+  if (e.key === "Shift") slowmo = slowSetting;
+});
+window.addEventListener("blur", () => {
+  setPose("arch", false); setPose("tuck", false); setPose("pike", false);
+  slowmo = slowSetting;
+});
+
+function bindPad(id, down, up) {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    down(); hideHint();
+  });
+  el.addEventListener("pointerup", (e) => { e.preventDefault(); up && up(); });
+  el.addEventListener("pointercancel", () => { up && up(); });
+  el.addEventListener("pointerleave", (e) => { if (e.buttons) up && up(); });
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+
+bindPad("arch", () => setPose("arch", true), () => setPose("arch", false));
+bindPad("tuck", () => setPose("tuck", true), () => setPose("tuck", false));
+bindPad("pike", () => setPose("pike", true), () => setPose("pike", false));
+bindPad("letgo", doLetGo, null);
+bindPad("sticky", () => setSticky(!sticky), null);
+bindPad("resetZone", doReset, null);
+$("pauseBtn").addEventListener("click", () => togglePause());
+
+function setSticky(v) {
+  sticky = v;
+  $("sticky").classList.toggle("on", v);
+}
+
+let hintHidden = false;
+function hideHint() {
+  if (hintHidden) return;
+  hintHidden = true;
+  const h = $("hint");
+  if (h) h.style.opacity = "0";
+}
+
+/* ------------------------------------------------------------------ */
+/*  menu                                                               */
+/* ------------------------------------------------------------------ */
+
+function drawPreview(cv, key) {
+  const m = window.NOOMI_MAPS[key];
+  const c = cv.getContext("2d");
+  const w = cv.width, h = cv.height;
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "#a9dcf4"); g.addColorStop(1, "#e9f6fb");
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+
+  const near = m.k.filter((k) => Math.abs(k[5] || 0) - (k[6] || 0) <= 0.45);
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  const pts = [];
+  for (const b of m.b) pts.push([b[0], b[1]], [b[2], b[3]]);
+  for (const k of near) pts.push([k[0] - k[2], k[1] - k[3]], [k[0] + k[2], k[1] + k[3]]);
+  for (const p of pts) {
+    minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
+    minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]);
+  }
+  if (!pts.length) { minX = -5; maxX = 5; minY = 0; maxY = 5; }
+  const pad = 10;
+  const s = Math.min((w - pad * 2) / Math.max(0.1, maxX - minX), (h - pad * 2) / Math.max(0.1, maxY - minY));
+  const ox = w / 2 - ((minX + maxX) / 2) * s;
+  const oy = h / 2 + ((minY + maxY) / 2) * s;
+  const PX = (x) => ox + x * s, PY = (y) => oy - y * s;
+
+  const pal = (name) => {
+    const n = (name || "").toLowerCase();
+    if (n.includes("tree")) return "rgba(76,126,74,.75)";
+    if (n.includes("grass")) return "rgba(96,178,84,.8)";
+    if (n.includes("dirt")) return "rgba(154,106,69,.8)";
+    if (n.includes("ground") || n.includes("street")) return "rgba(226,74,47,.85)";
+    if (n.includes("glass") || n.includes("window")) return "rgba(150,200,215,.55)";
+    if (n.includes("support") || n.includes("leg") || n.includes("beam") || n.includes("frame")) return "rgba(176,166,146,.85)";
+    return "rgba(96,110,124,.55)";
+  };
+  for (const k of near) {
+    const [x, y, hx, hy, a, , , name] = k;
+    c.save();
+    c.translate(PX(x), PY(y));
+    if (a) c.rotate(-a);
+    c.fillStyle = pal(name);
+    c.fillRect(-hx * s, -hy * s, hx * 2 * s, hy * 2 * s);
+    c.restore();
+  }
+  c.strokeStyle = "rgba(240,235,222,.95)";
+  c.lineWidth = 2.2;
+  c.lineCap = "round";
+  for (const b of m.b) {
+    c.beginPath();
+    c.moveTo(PX(b[0]), PY(b[1]));
+    c.lineTo(PX(b[2]), PY(b[3]));
+    c.stroke();
+  }
+}
+
+function buildMenu() {
+  const grid = $("grid");
+  grid.innerHTML = "";
+  const keys = Object.keys(window.NOOMI_MAPS).filter((k) => window.NOOMI_MAPS[k].b.length > 0);
+  const meta = $("menuMeta");
+  if (meta) meta.innerHTML = "ragdoll physics · planck.js<br>" + keys.length + " карт · счётчик перехватов · slow-mo";
+  for (const key of keys) {
+    const m = window.NOOMI_MAPS[key];
+    const card = document.createElement("div");
+    card.className = "card";
+    const cv = document.createElement("canvas");
+    cv.width = 420; cv.height = 224;
+    const cap = document.createElement("div");
+    cap.className = "cap";
+    const nBars = m.b.length;
+    cap.innerHTML = "<b>" + m.n + "</b><i>" + (nBars ? nBars + (nBars === 1 ? " bar" : " bars") : "free climb") + "</i>";
+    card.appendChild(cv);
+    card.appendChild(cap);
+    card.addEventListener("click", () => startGame(key));
+    grid.appendChild(card);
+    drawPreview(cv, key);
+  }
+}
+
+let menuTimer = 0;
+function startGame(key) {
+  $("menu").classList.add("hidden");
+  $("hud").classList.add("show");
+  inMenu = false;
+  paused = false;
+  $("pause").classList.remove("show");
+  hintHidden = false;
+  $("hint").style.opacity = "1";
+  lastT = 0;
+  acc = 0;
+  loadMap(key);
+  hideHintSoon();
+  audio();
+  clearTimeout(menuTimer);
+  menuTimer = setTimeout(() => {
+    if (!inMenu) $("menu").style.display = "none";
+  }, 420);
+}
+let hintTimer = 0;
+function hideHintSoon() {
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(hideHint, 9000);
+}
+
+function openMenu() {
+  inMenu = true;
+  paused = false;
+  clearTimeout(menuTimer);
+  $("menu").style.display = "flex";
+  $("menu").classList.remove("hidden");
+  $("hud").classList.remove("show");
+  $("pause").classList.remove("show");
+  releaseGripsOnly();
+}
+
+function togglePause() {
+  if (inMenu) return;
+  paused = !paused;
+  $("pause").classList.toggle("show", paused);
+}
+
+$("resumeBtn").addEventListener("click", () => togglePause());
+$("restartBtn").addEventListener("click", () => { paused = false; $("pause").classList.remove("show"); doReset(); });
+$("mapsBtn").addEventListener("click", () => openMenu());
+
+$("grav").addEventListener("input", (e) => {
+  gravity = +e.target.value;
+  $("gravV").textContent = gravity.toFixed(1);
+  if (world) world.setGravity(new Vec2(0, -gravity));
+});
+$("zoom").addEventListener("input", (e) => {
+  userZoom = +e.target.value / 100;
+  $("zoomV").textContent = e.target.value + "%";
+});
+$("slowBtn").addEventListener("click", () => setSlowSetting(!slowSetting));
+
+function setSlowSetting(v) {
+  slowSetting = v;
+  slowmo = v;
+  $("slowBtn").textContent = "замедление: " + (v ? "вкл" : "выкл");
+}
+$("quickPlay").addEventListener("click", () => {
+  const keys = Object.keys(window.NOOMI_MAPS).filter((k) => window.NOOMI_MAPS[k].b.length);
+  startGame(keys[(Math.random() * keys.length) | 0]);
+});
+
+let soundOn = true;
+function setMute(v) {
+  muted = !v;
+  soundOn = v;
+  $("menuMute").textContent = "sound: " + (v ? "on" : "off");
+}
+$("menuMute").addEventListener("click", () => setMute(!soundOn));
+
+/* ------------------------------------------------------------------ */
+/*  debug                                                              */
+/* ------------------------------------------------------------------ */
+
+window.__noomi = {
+  state() {
+    const c = rag ? com() : { x: 0, y: 0 };
+    const v = rag ? comVel() : { x: 0, y: 0 };
+    return {
+      map: mapKey, onBar, gripKind, regrabs, cooldown, airTime, runTime,
+      com: c, vel: v, speed: Math.hypot(v.x, v.y),
+      pose: { ...poseNow }, input: { ...input },
+      parts: rag ? Object.fromEntries(Object.entries(rag).map(([k, b]) => [k, { x: b.getPosition().x, y: b.getPosition().y, a: b.getAngle() }])) : null
+    };
+  },
+  maps: () => Object.keys(window.NOOMI_MAPS),
+  world: () => world,
+  rag: () => rag,
+  scene: () => scene,
+  camera3: () => camera,
+  ragMeshes: () => ragMeshes,
+  cam: () => cam,
+  jointInfo: () => joints.map((s) => ({ k: s.k, d: s.d, group: s.group, target: s.target, angle: s.j.getJointAngle(), speed: s.j.getJointSpeed(), a: s.a.getType(), b: s.b.getType() })),
+  load: (k) => { startGame(k); },
+  press(name, on) {
+    if (name === "letgo" && on) doLetGo();
+    else if (name === "reset" && on) doReset();
+    else if (name in input) setPose(name, !!on);
+  },
+  step(n) { for (let i = 0; i < n; i++) step(SIM_DT); },
+  menu: openMenu
+};
+
+/* ------------------------------------------------------------------ */
+/*  boot                                                               */
+/* ------------------------------------------------------------------ */
+
+initGL();
+resize();
+setSticky(true);
+buildMenu();
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
